@@ -2,6 +2,7 @@ import datetime
 import logging
 import pathlib
 import time
+import urllib.parse
 import uuid
 from contextlib import contextmanager
 from typing import Any, cast
@@ -190,7 +191,7 @@ class ApiBase:
         LOGGER.debug(f"API: {method} request: path={path}, query={query}, data={data}")
         if query is None:
             query = {}
-        query_str = "&".join([f"{key}={val}" for key, val in query.items()])
+        query_str = urllib.parse.urlencode(query, quote_via=urllib.parse.quote)
 
         try:
             response: requests.models.Response = getattr(SESSION, method)(

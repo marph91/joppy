@@ -1,13 +1,11 @@
 """Interface for the joplin data API."""
 
-import copy
 import json
 import logging
 import time
 import urllib.parse
 from typing import (
     Any,
-    cast,
 )
 
 import requests
@@ -58,7 +56,7 @@ class ApiBase:
             # "id" is a reserved keyword in python, so don't use it.
             data["id"] = data.pop("id_")
         query["token"] = self.token  # TODO: extending the dict may have side effects
-        query_str = "&".join([f"{key}={val}" for key, val in query.items()])
+        query_str = urllib.parse.urlencode(query, quote_via=urllib.parse.quote)
 
         try:
             response: requests.models.Response = getattr(SESSION, method)(
@@ -314,13 +312,9 @@ class Search(ApiBase):
         | dt.DataList[str]
     ):
         """Issue a search."""
-        # Copy the dict, because its content gets changed.
-        outer_query = copy.deepcopy(query)
-        # The outer query is the query of the URL. The inner query is the query of the
-        # Joplin search endpoint. To avoid special characters in the inner query that
-        # would be recognized as outer query, encode it.
-        outer_query["query"] = urllib.parse.quote(cast(str, outer_query["query"]))
-        response = self.get("/search", query=outer_query).json()
+        # query is the URL query
+        # query["query"] is the search query inside Joplin
+        response = self.get("/search", query=query).json()
         # TODO: add missing types
         items = response["items"]
         if "type" not in query or query["type"] == dt.ItemType.NOTE.name.lower():
