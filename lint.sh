@@ -1,4 +1,4 @@
 #!/bin/sh
 
-ruff check  # ruff first, because it's fastest
-mypy .
+uv run ruff check  # ruff first, because it's fastest
+uv run mypy .

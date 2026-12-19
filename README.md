@@ -283,10 +283,11 @@ Before using joppy, you should check the [Joplin plugins](https://joplinapp.org/
 
 ## :sunny: Tests
 
-To run the tests, some additional system packages and python modules are needed. After installing them, just run:
+To run the tests, some additional system packages are needed (e. g. `xvfb` and `libfuse2` for the joplin desktop app). The python dependencies are managed by [uv](https://docs.astral.sh/uv/). After installing them, just run:
 
 ```bash
-python -m unittest
+uv sync
+uv run python -m unittest
 ```
 
 It's possible to configure the test run via some environment variables:

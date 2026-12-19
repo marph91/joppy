@@ -9,29 +9,29 @@ jobs:
       matrix:
         # Available versions:
         # https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md#python
-        python-version: ["3.11", "3.14"]
+        python-version: ["3.11", "3.15"]
       fail-fast: false
     env:
       SLOW_TESTS: 1
+      # Overrides `.python-version`, so the matrix python is used everywhere.
+      UV_PYTHON: ${{ matrix.python-version }}
     steps:
       - uses: actions/checkout@v7
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: ${{ matrix.python-version }}
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
       - name: Install system dependencies
         run: |
           sudo apt update &&
           sudo apt install --yes xvfb python3-tk libfuse2
-      - name: Install pip dependencies
-        run: pip install -r requirements-dev.txt
+      - name: Install dependencies
+        run: uv sync
       - name: Run tests
         run: |
-          python --version
+          uv run python --version
           touch ~/.Xauthority  # workaround for https://github.com/python-xlib/python-xlib/issues/66
-          coverage run -m xmlrunner -v --output-file test_output/test_results.xml
-          coverage report
-          coverage xml
+          uv run coverage run -m xmlrunner -v --output-file test_output/test_results.xml
+          uv run coverage report
+          uv run coverage xml
       - name: Publish Code Coverage Results
         uses: codecov/codecov-action@v5
         with:

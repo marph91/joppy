@@ -14,7 +14,7 @@ client) and the Joplin server API.
   - **Server API** (`ServerApi`): reverse-engineered Joplin server API
     (`http://localhost:22300`, email/password login + cookie session, sync locks).
     Experimental; supports sync target version 3 only.
-- License: Mozilla Public License 2.0. Current version lives in `setup.py` (1.0.4).
+- License: Mozilla Public License 2.0. Current version lives in `pyproject.toml` (1.0.4).
 
 ## Module Map
 
@@ -38,7 +38,8 @@ examples/               # standalone scripts using joppy (NOT in CI, excluded fr
 doc/                    # release.md (release workflow), update_requirements.md
 .github/workflows/      # build.yml, lint.yml, tests.yml
 lint.sh                 # ruff check + mypy .
-setup.py / setup.cfg    # packaging / tool config (mypy, coverage)
+pyproject.toml         # packaging (PEP 621) + tool config (mypy, coverage)
+uv.lock                # locked dependency versions, managed by uv
 ```
 
 ### Core architecture (how the pieces fit)
@@ -86,7 +87,7 @@ setup.py / setup.cfg    # packaging / tool config (mypy, coverage)
 | `joppy/tools.py` | Pagination helper (`_unpaginate`) |
 | `test/common.py` | Test base class; wipes Joplin data before every test |
 | `test/setup_joplin.py` | Starts/stops Joplin client (xvfb + AppImage) and server (docker) |
-| `setup.cfg` | mypy (strict) and coverage configuration |
+| `pyproject.toml` | Packaging metadata, dev dependency group, mypy + coverage config |
 | `lint.sh` | The exact lint command used by CI |
 | `.github/workflows/tests.yml` | How CI runs tests (deps, env vars, coverage) |
 | `doc/release.md` | Release checklist (version bump → tag `vX.Y.Z` → PyPI) |
@@ -94,9 +95,8 @@ setup.py / setup.cfg    # packaging / tool config (mypy, coverage)
 ## Commands
 
 ```bash
-# Install for development (Python >= 3.11)
-pip install -r requirements-dev.txt
-pip install -e .
+# Install for development (Python >= 3.11; uv manages the venv and Python)
+uv sync
 
 # Lint (same as CI: ruff first, then mypy strict)
 ./lint.sh                 # == ruff check && mypy .
@@ -105,21 +105,22 @@ pip install -e .
 ruff format .
 
 # Run all tests (integration tests! see "Testing" below)
-python -m unittest
+uv run python -m unittest
 
 # Run one module / one test
-python -m unittest test.test_client_api
-python -m unittest test.test_client_api.TestClass.test_name
+uv run python -m unittest test.test_client_api
+uv run python -m unittest test.test_client_api.TestClass.test_name
 
 # Tests with coverage (as CI does)
-coverage run -m unittest
-coverage report
+uv run coverage run -m unittest
+uv run coverage report
 
 # Build the package
-python -m build --sdist --wheel --outdir dist
+uv build
 ```
 
-There is no `pyproject.toml`; packaging is `setup.py` (+ tool config in `setup.cfg`).
+Packaging is PEP 621 metadata in `pyproject.toml` (setuptools backend); dependencies
+and dev tools are managed with `uv` (`uv.lock` is committed).
 
 ## Testing (read before running)
 
@@ -167,7 +168,7 @@ personal profile.
   force-tracked.
 - `joplin.AppImage`, `dist/`, `test_output/`, `test_profile/` are local artifacts —
   never commit them.
-- Version bumps happen in `setup.py` only; releases are tags (`doc/release.md`).
+- Version bumps happen in `pyproject.toml` only; releases are tags (`doc/release.md`).
 - The README warns: **backup your data** — this applies to agents touching tests
   that create/delete notes.
 
@@ -177,11 +178,11 @@ personal profile.
    mirrors. Then `data_types.py` (casting rules), then `server_api.py`.
 2. To verify changes you need a Joplin instance:
    - Fast loop: install `xvfbwrapper`, start a disposable Joplin (or docker server),
-     set `API_TOKEN` / run the server module, then `python -m unittest
+     set `API_TOKEN` / run the server module, then `uv run python -m unittest
      test.test_client_api.TestClass`.
    - Without any Joplin, only syntax-level checks (`./lint.sh`) are possible; say so
      in your summary instead of claiming tests pass.
-3. CI parity: `ruff check`, `mypy .`, then `SLOW_TESTS=1 python -m unittest` on
+3. CI parity: `ruff check`, `mypy .` (via `./lint.sh`), then `SLOW_TESTS=1 uv run python -m unittest` on
    Python 3.11/3.14 with the system deps listed above.
 4. Upstream references: Joplin REST API docs
    (<https://joplinapp.org/help/api/references/rest_api/>) and, for the server API,
