@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "joppy"
+version = "1.0.4"
+description = "Python API for Joplin"
+readme = "README.md"
+license = "MPL-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Marph", email = "martin.d@andix.de" }]
+requires-python = ">=3.11"
+classifiers = [
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Typing :: Typed",
+]
+dependencies = ["requests"]
+
+[project.urls]
+Homepage = "https://github.com/marph91/joppy"
+
+[dependency-groups]
+dev = [
+    # tests
+    "coverage==7.18.0",
+    "requests==2.34.2",
+    "unittest-xml-reporting==4.0.0",
+    "xvfbwrapper==0.2.39",
+    # linting
+    "ruff==0.17.8",
+    "mypy==2.5.0",
+    # TODO: Use "--install-types" when https://github.com/python/mypy/issues/10600 is solved.
+    "types-requests==2.33.0.20261030",
+]
+
+[tool.setuptools]
+packages = ["joppy"]
+
+[tool.setuptools.package-data]
+joppy = ["py.typed"]
+
+[tool.coverage.html]
+directory = "test_output/htmlcov"
+[tool.coverage.run]
+data_file = "test_output/.coverage"
+include = ["joppy/*"]
+[tool.coverage.xml]
+output = "test_output/coverage.xml"
+
+[tool.mypy]
+# Ignore type hints for the examples, since they don't belong to the core API.
+exclude = ["examples"]
+strict = true
+show_error_codes = true
+warn_unused_ignores = false
+
+[[tool.mypy.overrides]]
+module = ["parameterized.*", "xvfbwrapper.*"]
+ignore_missing_imports = true
+
+# Signature types of tests don't matter.
+[[tool.mypy.overrides]]
+module = ["test.*"]
+disallow_untyped_defs = false
