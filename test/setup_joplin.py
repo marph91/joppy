@@ -148,7 +148,7 @@ class JoplinServer:
             raise RuntimeError("Please install docker and try again.")
         # TODO: Is caching the container in GHA possible?
         self.joplin_process = subprocess.Popen(
-            ["docker", "run", "-p", "22300:22300", "joplin/server:latest"],
+            ["docker", "run", "-p", "22300:22300", "joplin/server:3.7.3"],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
