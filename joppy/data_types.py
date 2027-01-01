@@ -39,6 +39,9 @@ class ItemType(enum.IntEnum):
     MIGRATION = 14
     SMART_FILTER = 15
     COMMAND = 16
+    NOTE_EMBEDDING = 17
+    CHAT_CONVERSATION = 19
+    CHAT_MESSAGE = 20
 
 
 class MarkupLanguage(enum.IntEnum):
@@ -118,6 +121,7 @@ class BaseData:
                 "encryption_applied",
                 "is_shared",
                 "encryption_blob_encrypted",
+                "is_locked",
             ):
                 setattr(self, field_.name, bool(int(value)))
             elif field_.name == "latitude":
@@ -200,6 +204,8 @@ class NoteData(BaseData):
     master_key_id: str | None = None
     user_data: str | None = None
     deleted_time: dt.datetime | None = None
+    is_locked: bool | None = None
+    extracted_resource_ids: str | None = None
     body_html: str | None = None
     base_url: str | None = None
     image_data_url: str | None = None
@@ -316,6 +322,8 @@ class ResourceData(BaseData):
     ocr_details: str | None = None
     ocr_status: int | None = None
     ocr_error: str | None = None
+    ocr_driver_id: int | None = None
+    is_locked: bool | None = None
 
     @staticmethod
     def default_fields() -> set[str]:
@@ -375,6 +383,7 @@ class RevisionData(BaseData):
     encryption_applied: bool | None = None
     updated_time: dt.datetime | None = None
     created_time: dt.datetime | None = None
+    is_locked: bool | None = None
 
     @staticmethod
     def default_fields() -> set[str]:
@@ -468,7 +477,7 @@ class EventData(BaseData):
 
     id: int | None = None
     item_type: ItemType | None = None
-    item_id: int | None = None
+    item_id: str | None = None
     type: EventChangeType | None = None
     created_time: dt.datetime | None = None
     # source: Optional[int] = None
