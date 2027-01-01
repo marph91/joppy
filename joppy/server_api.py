@@ -340,6 +340,11 @@ class ApiBase:
             ),
         ) -> bool:
             # https://github.com/laurent22/joplin/blob/b617a846964ea49be2ffefd31439e911ad84ed8c/packages/lib/services/synchronizer/LockHandler.ts#L72-L75
+            # There can be multiple SYNC locks simultaneously, so locks of
+            # foreign clients don't prevent acquiring a lock. Only a valid
+            # EXCLUSIVE lock blocks. An own SYNC lock is treated as locked to
+            # prevent a duplicate sync session of this client.
+            # https://joplinapp.org/help/dev/spec/sync_lock/#acquiring-a-sync-lock
             for lock in self._get_all_locks():
                 if lock.type not in check_lock_types:
                     continue
@@ -352,8 +357,6 @@ class ApiBase:
                     )
                 ):
                     return True
-                # If there is no exclusive lock and no lock with our ID,
-                # sync is allowed.
             return False
 
         for delay in range(tries):

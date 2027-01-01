@@ -390,7 +390,9 @@ class Lock(ServerBase):
     def test_sync_lock_different_id(self):
         self.assertEqual(len(self.api._get_all_locks()), 1)
 
-        # Acquiring a second sync lock with a different client ID should succeed.
+        # Acquiring a second sync lock with a different client ID should succeed:
+        # there can be multiple SYNC locks simultaneously.
+        # https://joplinapp.org/help/dev/spec/sync_lock/#acquiring-a-sync-lock
         second_api = ServerApi()
         with second_api.sync_lock():
             self.assertEqual(len(self.api._get_all_locks()), 2)
