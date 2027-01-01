@@ -375,9 +375,12 @@ class ApiBase:
     def sync_lock(self) -> Any:
         self._acquire_sync_lock()
         if self.current_sync_lock is None:
-            raise LockError("Couldn't aqcuire sync lock")
-        yield
-        self._delete_own_lock()
+            raise LockError("Couldn't acquire sync lock")
+        try:
+            yield
+        finally:
+            # The lock must be released even if the body raises an exception.
+            self._delete_own_lock()
 
 
 ##############################################################################

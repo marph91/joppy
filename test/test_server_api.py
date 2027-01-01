@@ -37,7 +37,7 @@ class ServerBase(common.Base):
 
         self.api._acquire_sync_lock()
         if self.api.current_sync_lock is None:
-            raise LockError("Couldn't aqcuire sync lock")
+            raise LockError("Couldn't acquire sync lock")
 
     def tearDown(self):
         super().tearDown()
