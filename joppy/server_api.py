@@ -1,4 +1,5 @@
 import datetime
+import json
 import logging
 import pathlib
 import time
@@ -88,6 +89,28 @@ def remove_suffix(string: str) -> str:
     return str(pathlib.Path(string).with_suffix(""))
 
 
+def _parse_batch_response(
+    response: requests.models.Response,
+) -> list[dt.BatchItemResult]:
+    """Parse the response of a batch request."""
+    results: list[dt.BatchItemResult] = []
+    for name, item in response.json()["items"].items():
+        error = item.get("error")
+        results.append(
+            dt.BatchItemResult(
+                name=name,
+                error=None
+                if error is None
+                else dt.BatchItemError(
+                    http_code=error.get("httpCode"),
+                    code=error.get("code"),
+                    message=error.get("message"),
+                ),
+            )
+        )
+    return results
+
+
 ##############################################################################
 # Base wrapper that manages the requests to the client REST API.
 ##############################################################################
@@ -132,7 +155,12 @@ class ApiBase:
                 "ppk": {},
                 "appMinVersion": "3.0.0",
             }
-            self.put("/api/items/root:/info.json:/content", json=sync_target_info)
+            # Use "data" instead of "json", because the server only stores
+            # the raw body as the content of an item.
+            self.put(
+                "/api/items/root:/info.json:/content",
+                data=json.dumps(sync_target_info),
+            )
         else:
             if sync_version != 3:
                 raise NotImplementedError(
@@ -215,10 +243,13 @@ class ApiBase:
         return response
 
     def delete(
-        self, path: str, query: dt.JoplinKwargs | None = None
+        self,
+        path: str,
+        query: dt.JoplinKwargs | None = None,
+        json: dict[str, Any] | None = None,
     ) -> requests.models.Response:
         """Convenience method to issue a delete request."""
-        return self._request("delete", path, query=query)
+        return self._request("delete", path, query=query, json=json)
 
     def get(
         self, path: str, query: dt.JoplinKwargs | None = None
@@ -243,12 +274,16 @@ class ApiBase:
         json: dict[str, Any] | None = None,
     ) -> requests.models.Response:
         """Convenience method to issue a put request."""
+        # The server stores the raw body as the content of an item.
+        headers: dict[str, Any] | None = None
+        if json is None:
+            headers = {"Content-Type": "application/octet-stream"}
         return self._request(
             "put",
             path,
             data=data,
             json=json,
-            headers={"Content-Type": "application/octet-stream"},
+            headers=headers,
         )
 
     ##############################################################################
@@ -348,6 +383,44 @@ class ApiBase:
 ##############################################################################
 # Specific classes
 ##############################################################################
+
+
+class Batch(ApiBase):
+    """
+    Batch requests for the server API.
+
+    Note that the generic "POST /api/batch" route is disabled in Joplin
+    Server, so only the "batch_items" route is wrapped here.
+    """
+
+    def put_items(self, items: list[dt.BatchItem]) -> list[dt.BatchItemResult]:
+        """
+        Upload the contents of multiple items in a single request.
+
+        The server creates or updates the items. Note that the total size
+        of all items must not exceed 1 MB.
+
+        https://github.com/laurent22/joplin/blob/v3.7.3/packages/server/src/routes/api/batch_items.ts
+        """
+        request_data = {
+            "items": [{"name": item.name, "body": item.body} for item in items]
+        }
+        response = self.put("/api/batch_items", json=request_data)
+        return _parse_batch_response(response)
+
+    def delete_items(self, names: list[str]) -> list[dt.BatchItemResult]:
+        """
+        Delete multiple items in a single request.
+
+        Note that at most 100 items can be deleted per request.
+
+        https://github.com/laurent22/joplin/blob/v3.7.3/packages/server/src/routes/api/batch_items.ts
+        """
+        if not names:
+            # The server rejects empty requests.
+            return []
+        response = self.delete("/api/batch_items", json={"items": names})
+        return _parse_batch_response(response)
 
 
 class Note(ApiBase):
@@ -583,7 +656,7 @@ class User(ApiBase):
         return dt.DataList[dt.UserData](**response)
 
 
-class ServerApi(Note, Notebook, Ping, Resource, Revision, Tag, User):
+class ServerApi(Batch, Note, Notebook, Ping, Resource, Revision, Tag, User):
     """
     Collects all basic API functions and contains a few more useful methods.
     This should be the only class accessed from the users.

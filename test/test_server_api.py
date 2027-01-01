@@ -6,7 +6,7 @@ import unittest
 from typing import cast
 
 import joppy.data_types as dt
-from joppy.server_api import LockError, ServerApi, deserialize
+from joppy.server_api import LockError, ServerApi, add_suffix, deserialize
 
 from . import common, setup_joplin
 
@@ -322,6 +322,68 @@ class Tag(ServerBase):
         for _ in range(count):
             self.api.add_tag()
         self.assertEqual(len(self.api.get_all_tags()), count)
+
+
+class Batch(ServerBase):
+    def test_put_items(self):
+        """Upload multiple items in a single request."""
+        parent_id = self.api.add_notebook()
+        note_id = self.get_random_id()
+        tag_id = self.get_random_id()
+        title = "Nöte — äöü"
+        body = "Böödy — äöü"
+        note = dt.NoteData(id=note_id, parent_id=parent_id, title=title, body=body)
+        tag = dt.TagData(id=tag_id, title="Tag")
+
+        results = self.api.put_items(
+            [
+                dt.BatchItem(name=add_suffix(note_id), body=note.serialize()),
+                dt.BatchItem(name=add_suffix(tag_id), body=tag.serialize()),
+            ]
+        )
+
+        self.assertEqual(len(results), 2)
+        for result in results:
+            self.assertIsNone(result.error)
+
+        # Verify that the items were uploaded.
+        notes = self.api.get_all_notes()
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(notes[0].id, note_id)
+        self.assertEqual(notes[0].title, title)
+        self.assertEqual(notes[0].body, body)
+        tags = self.api.get_all_tags()
+        self.assertEqual(len(tags), 1)
+        self.assertEqual(tags[0].id, tag_id)
+
+    def test_delete_items(self):
+        """Delete multiple items in a single request."""
+        parent_id = self.api.add_notebook()
+        id_1 = self.api.add_note(parent_id)
+        id_2 = self.api.add_note(parent_id)
+
+        results = self.api.delete_items([add_suffix(id_1), add_suffix(id_2)])
+
+        self.assertEqual(len(results), 2)
+        for result in results:
+            self.assertIsNone(result.error)
+        self.assertEqual(self.api.get_all_notes(), [])
+
+        # Deleting nothing is a no-op.
+        self.assertEqual(self.api.delete_items([]), [])
+
+    def test_delete_items_not_found(self):
+        """Report errors for single items in the results."""
+        name = add_suffix(self.get_random_id())
+
+        results = self.api.delete_items([name])
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].name, name)
+        error = results[0].error
+        # TODO: Use "assertIsNotNone()" when mypy supports it.
+        assert error is not None
+        self.assertEqual(error.http_code, 404)
 
 
 class Lock(ServerBase):
