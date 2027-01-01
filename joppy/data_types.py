@@ -113,7 +113,9 @@ class BaseData:
                     setattr(self, field_.name, casted_value)
                 except ValueError:
                     # TODO: This is not spec conform.
-                    casted_value = dt.datetime.strptime(value, "%Y-%m-%dT%H:%M:%S.%f").replace(tzinfo=dt.UTC)
+                    casted_value = dt.datetime.strptime(
+                        value, "%Y-%m-%dT%H:%M:%S.%f"
+                    ).replace(tzinfo=dt.UTC)
                     setattr(self, field_.name, casted_value)
             elif field_.name in (
                 "is_conflict",

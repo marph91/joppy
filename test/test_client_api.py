@@ -839,13 +839,33 @@ class Regression(ClientBase):
         notes = self.api.get_notes(tag_id=tag_id, fields="id")
         self.assertEqual(notes.items[0].assigned_fields(), {"id"})
 
-    @unittest.skip("Not yet implemented")
     def test_set_location(self):
-        """https://github.com/laurent22/joplin/issues/3884"""
+        """
+        Geolocation can be stored when creating a note.
+        See: https://github.com/laurent22/joplin/issues/3884
+        """
+        sample_latitude = 48.8568
+        sample_longitude = 2.2927
 
-    @unittest.skip("Not yet implemented")
+        self.api.add_notebook()
+        note_id = self.api.add_note(
+            latitude=sample_latitude, longitude=sample_longitude
+        )
+        note = self.api.get_note(id_=note_id, fields="latitude,longitude")
+        assert note.latitude is not None
+        assert note.longitude is not None
+        self.assertAlmostEqual(note.latitude, sample_latitude, places=4)
+        self.assertAlmostEqual(note.longitude, sample_longitude, places=4)
+
     def test_add_todo(self):
-        """https://github.com/laurent22/joplin/issues/1687"""
+        """
+        A note can be added as a todo.
+        See: https://github.com/laurent22/joplin/issues/1687
+        """
+        self.api.add_notebook()
+        note_id = self.api.add_note(is_todo=True)
+        note = self.api.get_note(id_=note_id, fields="is_todo")
+        self.assertTrue(note.is_todo)
 
 
 class ReadmeExamples(ClientBase):
