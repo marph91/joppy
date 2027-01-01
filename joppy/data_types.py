@@ -554,6 +554,46 @@ class UserData(BaseData):
     totp_secret: str | None = None
 
 
+@dataclass
+class BatchItem:
+    """
+    An item for the batch endpoints of the server API.
+
+    "name" is the item name on the server, e. g. "<32-hex-id>.md" for notes.
+    "body" is the serialized item content, see, e. g., "NoteData.serialize()".
+
+    https://github.com/laurent22/joplin/blob/v3.7.3/packages/server/src/routes/api/batch_items.ts
+    """
+
+    name: str
+    body: str | None = None
+
+
+@dataclass
+class BatchItemError:
+    """
+    An error for a single item in a batch response.
+
+    https://github.com/laurent22/joplin/blob/v3.7.3/packages/server/src/utils/errors.ts
+    """
+
+    http_code: int | None = None
+    code: str | None = None
+    message: str | None = None
+
+
+@dataclass
+class BatchItemResult:
+    """
+    The result for a single item in a batch response.
+
+    "error" is None if the item was processed successfully.
+    """
+
+    name: str
+    error: BatchItemError | None = None
+
+
 AnyData = (
     EventData
     | NoteData
